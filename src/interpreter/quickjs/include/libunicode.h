@@ -125,6 +125,20 @@ int unicode_normalize(uint32_t **pdst, const uint32_t *src, int src_len,
                       void *(*realloc_func)(void *opaque, void *ptr,
                                             size_t size, int alloc_tag));
 
+/* Optional cooperative cancellation. Each pass calls the callback between
+   chunks of UNICODE_INTERRUPT_CHUNK positions, never within one, so a pass
+   over at most that many positions never calls it. Decomposition can make
+   the later passes longer than the input. A nonzero result aborts with
+   (-1, NULL), releasing workspace through the supplied allocator. The old
+   unicode_normalize entrypoint retains its non-interruptible contract. */
+#define UNICODE_INTERRUPT_CHUNK 1024
+typedef int UnicodeInterruptFunc(void *opaque);
+int unicode_normalize_with_interrupt(
+    uint32_t **pdst, const uint32_t *src, int src_len,
+    UnicodeNormalizationEnum n_type, void *opaque, void *mem_opaque,
+    void *(*realloc_func)(void *, void *, size_t, int),
+    UnicodeInterruptFunc *interrupt, void *interrupt_opaque);
+
 /* Unicode character range functions */
 
 int unicode_script(CharRange *cr, const char *script_name, LRE_BOOL is_ext);
